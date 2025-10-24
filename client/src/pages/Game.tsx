@@ -113,10 +113,13 @@ class IndoGameScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     // Create player (Indo with long legs)
-    this.player = this.physics.add.sprite(100, 400, 'indo');
+    this.player = this.physics.add.sprite(100, 400, 'indo_stand');
     this.player.setBounce(0.1);
     this.player.setCollideWorldBounds(true);
     this.player.setScale(2);
+    
+    // Animation counter
+    this.data.set('animationCounter', 0);
 
     // Collisions
     this.physics.add.collider(this.player, this.platforms, () => {
@@ -153,14 +156,29 @@ class IndoGameScene extends Phaser.Scene {
     if (this.gameOver || !this.player || !this.cursors) return;
 
     // Movement with acceleration
+    let isMoving = false;
     if (this.cursors.left.isDown) {
       this.player.setVelocityX(-220);
       this.player.setFlipX(true);
+      isMoving = true;
     } else if (this.cursors.right.isDown) {
       this.player.setVelocityX(220);
       this.player.setFlipX(false);
+      isMoving = true;
     } else {
       this.player.setVelocityX(0);
+      this.player.setTexture('indo_stand');
+    }
+    
+    // Animation loop for walking
+    if (isMoving) {
+      let counter = this.data.get('animationCounter') || 0;
+      counter++;
+      this.data.set('animationCounter', counter);
+      
+      const frames = ['indo_walk1', 'indo_walk2', 'indo_walk3'];
+      const frameIndex = Math.floor((counter / 10) % frames.length);
+      this.player.setTexture(frames[frameIndex]);
     }
 
     // Fall off the world
@@ -178,34 +196,59 @@ class IndoGameScene extends Phaser.Scene {
   }
 
   private createIndoSprite() {
-    const texture = this.textures.createCanvas('indo', 32, 48);
-    if (texture) {
-      const ctx = texture.getContext();
-      if (ctx) {
-        // Head
-        ctx.fillStyle = '#ffaa00';
-        ctx.fillRect(8, 0, 16, 12);
-        // Sunglasses
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(10, 4, 3, 2);
-        ctx.fillRect(19, 4, 3, 2);
-        // Tank top
-        ctx.fillStyle = '#00ff00';
-        ctx.fillRect(6, 12, 20, 10);
-        // Shorts
-        ctx.fillStyle = '#444444';
-        ctx.fillRect(8, 22, 16, 6);
-        // Long legs
-        ctx.fillStyle = '#ffaa00';
-        ctx.fillRect(10, 28, 4, 20);
-        ctx.fillRect(18, 28, 4, 20);
-        // Shoes
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(9, 48, 6, 2);
-        ctx.fillRect(17, 48, 6, 2);
-        texture.refresh();
+    // Create multiple animation frames
+    const frames = ['stand', 'walk1', 'walk2', 'walk3'];
+    
+    frames.forEach((frameName, frameIndex) => {
+      const texture = this.textures.createCanvas(`indo_${frameName}`, 32, 48);
+      if (texture) {
+        const ctx = texture.getContext();
+        if (ctx) {
+          // Head
+          ctx.fillStyle = '#ffaa00';
+          ctx.fillRect(8, 0, 16, 12);
+          // Sunglasses
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(10, 4, 3, 2);
+          ctx.fillRect(19, 4, 3, 2);
+          // White shirt
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(6, 12, 20, 10);
+          // Khaki shorts
+          ctx.fillStyle = '#d4a574';
+          ctx.fillRect(8, 22, 16, 6);
+          // Long legs with animation
+          ctx.fillStyle = '#ffaa00';
+          if (frameIndex === 0) {
+            // Standing
+            ctx.fillRect(10, 28, 4, 20);
+            ctx.fillRect(18, 28, 4, 20);
+          } else if (frameIndex === 1) {
+            // Walking - left leg forward
+            ctx.fillRect(8, 28, 4, 20);
+            ctx.fillRect(18, 28, 4, 20);
+          } else if (frameIndex === 2) {
+            // Walking - right leg forward
+            ctx.fillRect(10, 28, 4, 20);
+            ctx.fillRect(20, 28, 4, 20);
+          } else {
+            // Walking - neutral
+            ctx.fillRect(10, 28, 4, 20);
+            ctx.fillRect(18, 28, 4, 20);
+          }
+          // White shoes
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(9, 48, 6, 2);
+          ctx.fillRect(17, 48, 6, 2);
+          texture.refresh();
+        }
       }
-    }
+    });
+    
+    // Use the standing frame as default
+    // Store frame names for animation
+    this.data.set('indoFrames', frames);
+    this.data.set('currentFrame', 0);
   }
 
   private jump() {
